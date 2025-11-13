@@ -1,0 +1,103 @@
+# Importação da biblioteca 
+import requests 
+
+AUTENTICAÇÃO:
+
+# Autenticação no github com token
+acess_token = 'xxxxxxxxxxx'
+headers = {'Authorization': 'Bearer ' + acess_token,
+           'X-GitHub-Api-Version':'2022-11-28'}
+
+PAGINAÇÃO:
+
+# Definição da URL para obter os repositórios do usuário
+api_base_url = 'https://api.github.com'
+owner = 'aws' #Nome do usuário da conta do github 
+url = f'{api_base_url}/users/{owner}/repos' 
+
+# Salvando todas as páginas de repositórios na lista "repos_list"
+repos_list = []
+for page_num in range (1,19):
+  try:
+    url_page = f'{url}?page={page_num}'
+    response = requests.get(url_page, headers=headers)
+    repos_list.append(response.json())
+  except:
+    repos_list.append(None)
+
+OBTENDO OS DADOS DOS REPOSITÓRIOS: 
+
+# Salvando a variável "name" na lista "repos_name"
+repos_name =[]
+for page in repos_list:
+    for repo in page: 
+        repos_name.append(repo['name'])
+
+# Salvando a variável "language" na lista "repos_language"
+repos_language =[]
+for page in repos_list:
+    for repo in page: 
+        repos_language.append(repo['language'])
+
+# Salvando o status de "private" na lista "repos_status"
+repos_status =[]
+for page in repos_list:
+    for repo in page: 
+        repos_status.append(repo['private'])
+
+# No github da amazon atualmente existe 515 repositório 
+len(repos_name)
+
+CRIANDO O DATAFRAME: 
+
+import pandas as pd
+
+dados_amz = pd.DataFrame()
+dados_amz['repository_name'] = repos_name
+dados_amz['language'] = repos_language
+dados_amz['Status Private'] = repos_status
+
+SALVANDO O DATAFRAME: 
+
+dados_amz.to_csv('amazon.csv')
+
+DISPONIBILIZAÇÃO DO ARQUIVO NO GITHUB:
+
+api_base_url = 'https://api.github.com'
+url = f'{api_base_url}/repos/ccintia-mcampos/amazon'
+
+data = {
+    'name':'Amazon',
+    'description':'Dados sobre os repositórios da Amazon no GitHub',
+    'private': False
+    }
+
+response = requests.patch(url, json=data, headers=headers)
+response.status_code
+
+FORMATO DO ARQUIVO: 
+
+import base64
+
+with open('amazon.csv', 'rb') as file:
+  file_content = file.read()
+
+enconded_content = base64.b64encode(file_content)
+
+UPLOAD DO ARQUIVO: 
+
+api_base_url = 'https://api.github.com'
+username = 'ccintia-mcampos'
+repo = 'Amazon'
+path = 'amazon.csv'
+
+url = f'{api_base_url}/repos/{username}/{repo}/contents/{path}'
+
+resp = requests.get(url, headers=headers)
+sha = resp.json()['sha']
+
+data = {
+    'message':'Adicionando o arquivo amazon.csv',
+    'content': enconded_content.decode('utf-8'),
+    'sha': sha
+    }
